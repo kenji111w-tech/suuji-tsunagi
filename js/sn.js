@@ -461,6 +461,8 @@
     modes: [{ id: 'stage', label: 'ステージ' }, { id: 'daily', label: '今日の1問' }],
     mode: function () { return playMode; },
     catch: '1から順に、全部のマスを一筆で',
+    kyuTut: '1から じゅんに、ぜんぶの マスを なぞろう',
+    kyuResult: 'おみごと！ 一筆で つながったね',
     hero: heroSVG(),
     startLabel: '続きから',
     readyExtra: '<div class="sn-ready-btns"><button class="btn" id="open-daily"><b>今日の1問</b><small id="daily-sub"></small></button>' +
