@@ -1,0 +1,40 @@
+/* テーマ（ブランドの見た目はここだけで差し替える）
+ * 色・書体・角の丸み・ボタンの形・ロゴの位置。ゲームの css は この変数だけを使う。
+ * 「ほかのゲーム」ボタンの場所：タイトル画面の右上（設定ボタンの左）#other-games-slot を空けてある。
+ * ロゴ（キュッポ工房）は まだ選定中。決まったら タイトルの帯の左（.title-logo）に入れる。 */
+:root {
+  /* 地の色 */
+  --bg: #0d1016;
+  --bg-2: #12161e;
+  --card: #181d27;
+  --card-2: #202634;
+  --ink: #eceff5;
+  --ink-2: #97a0b3;
+  --line: #2a3142;
+  /* 差し色（1色） */
+  --accent: #7aa2ff;
+  --accent-ink: #081433;
+  --good: #7fd1a4;
+  --bad: #ff7b63;
+  --gold: #f2c14e;
+  /* 書体・形 */
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --num: "Avenir Next Condensed", "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow", var(--font);
+  --radius: 14px;
+  --btn-radius: 12px;
+  --logo-align: left;
+  /* 盤面（このゲームの絵の色） */
+  --board: #121722;
+  --board-line: #252c3b;
+  --cell: #1b2130;
+  --cell-on: #233154;
+  --cell-ink: #e6ebf5;
+  --path: #7aa2ff;
+  --path-ink: rgba(236, 239, 245, .45);
+  --clue-ring: #c9d4ee;
+  --hint: #f2c14e;
+}
+.btn { border-radius: var(--btn-radius); }
+.title-logo { text-align: var(--logo-align); }
+.other-games-slot { display: inline-block; min-width: 0; }
+.other-games-slot:empty { width: 0; }
