@@ -547,4 +547,5 @@
     startStage: startStage, startDaily: startDaily, daily: daily, makeDaily: makeDaily,
     stars: stars, progStr: progStr, setT0: function (sec) { if (S) S.t0 = Date.now() - sec * 1000; }
   };
+  G.firstTutorial();
 })();
