@@ -271,7 +271,7 @@
       '<div class="sn-mini">' + boardSVG(P, { path: S.path, label: '解いた道', small: false, cls: 'solved' }) + '</div></div>';
     var share = [(mode === 'daily' ? '今日の1問（' + HM.today() + '）' : '第' + (idx + 1) + '問 ' + P.w + '×' + P.h) + ' ' + '★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st) + '　' + fmtT(t) + (S.hints ? '・ヒント' + S.hints + '回' : '・ヒントなし')];
     if (mode === 'stage') share.push('進み ' + clearedCount() + '/' + STAGES.length + '問・★' + starTotal());
-    var hints = S.hints;
+    var hints = S.hints, size = P.w + '×' + P.h;
     S = null;
     G.finish({
       rec: rec, mode: mode,
@@ -281,6 +281,8 @@
         [mode === 'stage' ? clearedCount() + '<small>/' + STAGES.length + '</small>' : HM.store.stat(GID, 'dailyCount') + '<small>回</small>', mode === 'stage' ? '解いた問題' : '今日の1問 通算', 'res-prog']],
       notes: notes,
       shareLines: share,
+      cardScore: fmtT(t), cardUnit: '', cardStars: st, cardStarMax: 3,
+      cardLines: [mode === 'daily' ? '今日の1問（' + size + '）' : '第' + (idx + 1) + '問・' + size, hints ? 'ヒント ' + hints + '回' : 'ヒントなし'],
       afterShow: function () {
         var cmp = $('#res-cmp'); if (cmp) cmp.hidden = true;
         $('#res-num').innerHTML = starHTML;
@@ -526,7 +528,7 @@
 
   /* ---------- テスト用の窓口（遊びには使わない） ---------- */
   window.__sn = {
-    C: C, STAGES: STAGES,
+    G: G, C: C, STAGES: STAGES,
     state: function () {
       if (!S) return null;
       return { path: S.path.slice(), len: S.path.length, n: P.w * P.h, w: P.w, hints: S.hints, hintCells: S.hintCells, done: S.done, idx: S.idx, mode: playMode, hist: S.hist.length, clues: P.clues };
