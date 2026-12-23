@@ -86,3 +86,7 @@
   .sn-task { font-size: 13px; }
   .sn-ctrl .btn { font-size: 14px; }
 }
+
+/* 見直しの お知らせ */
+.sn-revp { margin: 0 0 10px; font-size: 15px; line-height: 1.7; }
+.sn-revp.sn-revs { font-size: 12px; color: var(--ink-2); }

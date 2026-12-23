@@ -1,4 +1,4 @@
-/* ステージを 作り直す:  node tools/gen_stages.js [シード]
+/* 第1版の100問を 作る（見直しの もと）:  node tools/gen_stages.js [シード] [書き出す名前]
  * 大きさごとの章（5×5〜8×8）を 生成し、答えが1つだけ（全探索）のものだけを js/stages.js に 固定する。
  * ヒントの数は 章の中で 少しずつ 減らす（はじめは 多め＝やさしい）。 */
 'use strict';
@@ -37,5 +37,6 @@ const lines = out.map(p => JSON.stringify(p));
 const js = '/* 自動生成（node tools/gen_stages.js ' + SEED + '）。答えが1つだけの問題 ' + out.length + '問。手で書きかえない。\n' +
   ' * c：ヒント（マス順・空きは空文字） s：答えの道（1 から順の マスの番号） */\n' +
   'window.SN_STAGES = [\n' + lines.join(',\n') + '\n];\n';
-fs.writeFileSync(path.join(__dirname, '..', 'js', 'stages.js'), js);
+// 第1版（もとの100問）は tools/data/stages-rev1.js に 残す。ゲームが 読むのは 見直し後の js/stages.js（tools/build_stages.js が 作る）
+fs.writeFileSync(path.join(__dirname, 'data', process.argv[3] || 'stages-rev1.js'), js);
 console.error('合計 ' + out.length + '問');

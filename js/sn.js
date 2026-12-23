@@ -40,7 +40,9 @@
   function clearedCount() { var s = progStr(), n = 0; for (var i = 0; i < s.length; i++) if (s[i] !== '0') n++; return n; }
   function starTotal() { var s = progStr(), n = 0; for (var i = 0; i < s.length; i++) n += +s[i]; return n; }
   function star3Count() { var s = progStr(), n = 0; for (var i = 0; i < s.length; i++) if (s[i] === '3') n++; return n; }
-  function unlocked(i) { return i === 0 || starOf(i - 1) > 0 || starOf(i) > 0; }
+  /* 選べる問題：解いた問題・その次・いちばん先まで 解いたところの 手前 全部（見直しで 入った 新しい問題も 選べる）。
+   * open：見直しの前に 進んでいた ところ（そこまでは 見直しの後も 選べる） */
+  function unlocked(i) { return i === 0 || starOf(i - 1) > 0 || starOf(i) > 0 || i <= progStr().search(/[1-3]0*$/) + 1 || i <= HM.store.stat(GID, 'open'); }
   function firstUnsolved() { var k = progStr().indexOf('0'); return k < 0 ? STAGES.length - 1 : k; }
   function chapterRange(no) {
     var a = -1, b = -1;
@@ -48,6 +50,41 @@
     return [a, b];
   }
   function chapterDone(no) { var r = chapterRange(no); if (r[0] < 0) return false; for (var i = r[0]; i <= r[1]; i++) if (!starOf(i)) return false; return true; }
+
+  /* ---------- 問題の見直し（第2版）への 引きつぎ ----------
+   * 並びが 変わったので、★を 問題ごとに 新しい場所へ 移す（SN_STAGES_FROM）。入れかえた問題だけ 未クリアに 戻る。
+   * 前の記録は 'suuji-tsunagi.archive.rev1' に 残す（1回だけ・上書きしない）。回数・最速・実績・スタンプは そのまま。 */
+  var REV = window.SN_STAGES_REV || 1, FROM = window.SN_STAGES_FROM || null;
+  var ARCHIVE_KEY = 'suuji-tsunagi.archive.rev1';
+  function migrateStages() {
+    if (REV < 2 || !FROM || FROM.length !== STAGES.length) return;
+    if (HM.store.getExtra(GID, 'rev', 1) === REV) return;
+    var old = HM.store.getExtra(GID, 'prog', '');
+    if (typeof old !== 'string') old = '';
+    old = old.replace(/[^0-3]/g, '0');
+    if (/[1-3]/.test(old)) {
+      var saved = false;
+      try {
+        if (window.localStorage.getItem(ARCHIVE_KEY) === null) window.localStorage.setItem(ARCHIVE_KEY, JSON.stringify({ rev: 1, at: HM.today(), prog: old }));
+        saved = true;
+      } catch (e) { /* 保存できない端末 */ }
+      if (!saved) HM.store.setExtra(GID, 'progRev1', old);
+      var s = '', moved = {}, lost = 0, i;
+      for (i = 0; i < STAGES.length; i++) {
+        var f = FROM[i];
+        s += f >= 0 ? (+old[f] || 0) : 0;
+        if (f >= 0) moved[f] = 1;
+      }
+      for (i = 0; i < old.length; i++) if (old[i] !== '0' && !moved[i]) lost++;
+      HM.store.setExtra(GID, 'prog', s);
+      HM.store.setExtra(GID, 'revLost', lost);
+      HM.store.setExtra(GID, 'open', Math.min(STAGES.length - 1, old.search(/[1-3]0*$/) + 1));
+      HM.store.setExtra(GID, 'revNote', 1);
+    }
+    HM.store.setExtra(GID, 'rev', REV);
+  }
+  migrateStages();
+  function newCount() { var n = 0; if (FROM) FROM.forEach(function (f) { if (f < 0) n++; }); return n; }
 
   var cursor = firstUnsolved();
   var playMode = 'stage';
@@ -510,6 +547,17 @@
     HM.sound.play('tap');
     startStage(+b.getAttribute('data-stage'));
   });
+  /* 見直しの お知らせ（記録が あった人に 1回だけ） */
+  $('#modals').insertAdjacentHTML('beforeend', '<div class="modal" id="revnote" hidden role="dialog" aria-modal="true" aria-labelledby="revnote-title"><div class="sheet"><h2 id="revnote-title">問題を 見直しました</h2><div id="revnote-body"></div><button class="btn primary wide" id="revnote-ok" data-close>わかった</button></div></div>');
+  $('#revnote-ok').addEventListener('click', function () { HM.store.setExtra(GID, 'revNote', 0); });
+  function showRevNote() {
+    if (HM.store.getExtra(GID, 'revNote', 0) !== 1) return;
+    var lost = HM.store.stat(GID, 'revLost');
+    $('#revnote-body').innerHTML = '<p class="sn-revp">' + STAGES.length + '問のうち <b>' + newCount() + '問</b>を 新しい問題に 入れかえ、章の中を <b>やさしい順</b>に 並べ直しました（章の終わりに 難関）。</p>' +
+      '<p class="sn-revp">解いた問題の ★は そのまま。' + (lost ? '入れかえた問題のうち、解いてあった <b>' + lost + '問</b>だけ 未クリアに 戻りました。' : 'あなたの ★は 1つも 減っていません。') + '回数・最速・実績は 変わりません。</p>' +
+      '<p class="sn-revp sn-revs">前の記録は この端末に 残してあります。</p>';
+    HM.openModal('revnote');
+  }
   var rb = document.querySelector('.sn-ready-btns'), ra = document.querySelector('.ready-actions');
   if (rb && ra) ra.parentNode.insertBefore(rb, ra.nextSibling);
   $('#open-stages').addEventListener('click', openStages);
@@ -549,7 +597,8 @@
       return msg;
     },
     startStage: startStage, startDaily: startDaily, daily: daily, makeDaily: makeDaily,
-    stars: stars, progStr: progStr, setT0: function (sec) { if (S) S.t0 = Date.now() - sec * 1000; }
+    stars: stars, progStr: progStr, unlocked: unlocked, REV: REV, FROM: FROM, setT0: function (sec) { if (S) S.t0 = Date.now() - sec * 1000; }
   };
   G.firstTutorial();
+  showRevNote();
 })();

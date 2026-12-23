@@ -232,14 +232,20 @@ def test_rules(browser, base):
     print("[3] 決まり：となりだけ・数字のマスは その番だけ・戻る・1手戻す・消す・ヒント")
     ctx, pg = new_page(browser, base, storage=json.dumps(QUIET))
     pg.goto(base + R)
-    pg.evaluate("__sn.startStage(30)")
-    p = pg.evaluate("__sn.puzzle()")
-    sol = pg.evaluate("__sn.sol()")
-    W = p["w"]
+    # 道の6マス目より先で、ちがう番の 数字のマスが となりに来る 問題を えらぶ（第31問から 順に さがす）
+    for idx in range(30, 100):
+        pg.evaluate("__sn.startStage(%d)" % idx)
+        p = pg.evaluate("__sn.puzzle()")
+        sol = pg.evaluate("__sn.sol()")
+        W = p["w"]
+        nbs = pg.evaluate("SN.nb(%d,%d)" % (W, W))
+        ks = [i for i in range(1, len(sol)) if not p["clue"][sol[i]] and any(p["clue"][n] and p["clue"][n] != i + 1 and n not in sol[:i] for n in nbs[sol[i - 1]])]
+        if ks and ks[0] >= 6:
+            break
     start = sol[0]
     # となりでない マスへは 行けない
     far = [c for c in range(W * W) if abs(c // W - start // W) + abs(c % W - start % W) >= 3 and not p["clue"][c]][0]
-    pg.evaluate("__sn.trace([%d,%d])" % (start, far))
+    pg.evaluate("__sn.trace([%d])" % far)   # はなれたマスを 押す（1 のマスから なぞると 途中のマスを 1つずつ 進むので、押すだけで 確かめる）
     check("となりでない マスへは 飛べない（道は 1マスのまま）", st(pg)["len"] == 1, st(pg))
     # 数字のマスは その番でしか 入れない
     k = next(i for i in range(1, len(sol)) if not p["clue"][sol[i]] and any(p["clue"][n] and p["clue"][n] != i + 1 and n not in sol[:i] for n in pg.evaluate("SN.nb(%d,%d)[%d]" % (W, W, sol[i - 1]))))
@@ -329,11 +335,13 @@ def test_broken_storage(browser, base):
         pg.goto(base + R)
         if pg.is_visible("#tut"):
             pg.click("#tut-skip")
+        if pg.is_visible("#revnote"):   # 第1版の記録と みなされたときの「問題を見直しました」
+            pg.click("#revnote-ok")
         pg.click("#start")
         pg.evaluate("__sn.trace(__sn.sol())")
         wait_result(pg)
         d = stored(pg)
-        check("記録が %s でも 遊べて 保存できる" % name, d["games"]["path"]["modes"]["stage"]["plays"] == 1 and d["games"]["path"]["extra"]["prog"][0] in "123")
+        check("記録が %s でも 遊べて 保存できる" % name, d["games"]["path"]["modes"]["stage"]["plays"] == 1 and "3" in d["games"]["path"]["extra"]["prog"])
         ctx.close()
     ctx, pg = new_page(browser, base, init=NO_STORAGE)
     pg.goto(base + R)
