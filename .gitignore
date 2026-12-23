@@ -2,3 +2,5 @@ node_modules/
 __pycache__/
 *.pyc
 shots/
+shots/polish/
+tools/music/out/
